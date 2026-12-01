@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>سیستەمی نمرەکان — بەشی بایۆتەکنەلۆجی | کۆلێژی زانست</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --teal-dark: #134e4a;
+      --teal: #0f766e;
+      --teal-soft: #d5ece9;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --err: #b91c1c;
+      --err-bg: #fee2e2;
+      --radius: 16px;
+      --shadow: 0 6px 24px rgba(15, 23, 42, 0.07);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 48px; }
+
+    .topbar {
+      background: linear-gradient(135deg, #0d3b38 0%, #134e4a 55%, #0f766e 100%);
+      color: #fff;
+      padding: 18px 16px 28px;
+      border-bottom-left-radius: 24px;
+      border-bottom-right-radius: 24px;
+      box-shadow: 0 8px 24px rgba(19, 78, 74, 0.25);
+    }
+    .topbar-inner {
+      max-width: 980px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 48px; height: 48px; border-radius: 14px;
+      background: rgba(255,255,255,0.16);
+      display: grid; place-items: center; font-size: 24px; flex-shrink: 0;
+    }
+    .brand h1 { font-size: 1.05rem; font-weight: 800; line-height: 1.38; }
+    .brand p { font-size: 0.78rem; opacity: 0.88; margin-top: 2px; }
+
+    .container { max-width: 980px; margin: -16px auto 0; padding: 0 14px; }
+
+    .card {
+      background: var(--card); border-radius: var(--radius); border: 1px solid var(--border);
+      box-shadow: var(--shadow); padding: 18px; margin-bottom: 14px;
+    }
+    .auth-card { max-width: 440px; margin: 14px auto 0; padding: 24px 20px; }
+    .auth-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--teal-soft); color: var(--teal-dark);
+      padding: 5px 12px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; margin-bottom: 12px;
+    }
+    .auth-title { font-size: 1.12rem; font-weight: 800; color: var(--teal-dark); margin-bottom: 4px; }
+    .auth-sub { font-size: 0.8rem; color: var(--muted); margin-bottom: 18px; line-height: 1.6; }
+
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 0.84rem; font-weight: 700; color: var(--teal-dark); margin-bottom: 6px; }
+    .input {
+      width: 100%; padding: 12px 14px; border-radius: 12px;
+      border: 1.5px solid #cbd5e1; font-size: 0.95rem; background: #fff;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .input:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(15,118,110,0.16); }
+    .input-ltr { direction: ltr; text-align: left; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 11px 16px; border-radius: 12px; border: none;
+      font-size: 0.86rem; font-weight: 700; cursor: pointer;
+      text-decoration: none; transition: transform 0.12s, opacity 0.2s; white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, var(--teal), var(--teal-dark)); color: #fff; }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-outline { background: #fff; color: var(--teal-dark); border: 1.5px solid #cbd5e1; }
+    .btn-soft { background: var(--teal-soft); color: var(--teal-dark); }
+    .btn-warn-soft { background: var(--warn-bg); color: var(--warn); }
+    .btn-sm { padding: 8px 12px; font-size: 0.79rem; border-radius: 10px; }
+    .btn-full { width: 100%; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+    }
+    .b-ok { background: var(--ok-bg); color: var(--ok); }
+    .b-warn { background: var(--warn-bg); color: var(--warn); }
+    .b-err { background: var(--err-bg); color: var(--err); }
+    .b-teal { background: var(--teal-soft); color: var(--teal-dark); }
+    .b-gray { background: #f1f5f9; color: #475569; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (min-width: 680px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
+    .kpi {
+      background: #fff; border-radius: 14px; padding: 14px;
+      border: 1px solid var(--border); box-shadow: 0 3px 12px rgba(15,23,42,0.04);
+    }
+    .kpi-label { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 1.55rem; font-weight: 800; color: var(--teal-dark); margin-top: 4px; }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+    .toolbar .input { flex: 1; min-width: 190px; padding: 10px 12px; }
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; width: 100%; }
+    .chip {
+      padding: 6px 12px; border-radius: 999px; border: 1px solid #cbd5e1;
+      background: #fff; font-size: 0.78rem; font-weight: 700; color: var(--muted);
+      cursor: pointer; white-space: nowrap;
+    }
+    .chip.active { background: var(--teal-dark); color: #fff; border-color: var(--teal-dark); }
+
+    .class-card {
+      background: #fff; border-radius: var(--radius); border: 1px solid var(--border);
+      box-shadow: var(--shadow); padding: 16px; margin-bottom: 14px;
+      border-right: 5px solid var(--teal);
+    }
+    .class-card.pending { border-right-color: #d97706; }
+    .class-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+    .class-title { font-size: 1.02rem; font-weight: 800; color: var(--teal-dark); }
+    .class-sub { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+
+    .active-box {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
+      padding: 12px; margin-top: 12px;
+    }
+    .meta-row {
+      display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 0.8rem; color: #334155; margin-bottom: 10px;
+    }
+    .meta-row strong { color: var(--teal-dark); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+    .archive-list { margin-top: 12px; border-top: 1px dashed #cbd5e1; padding-top: 10px; display: none; }
+    .archive-list.open { display: block; }
+    .arch-item {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .arch-info { font-size: 0.78rem; color: #475569; line-height: 1.65; }
+
+    .dropzone {
+      border: 2px dashed #94a3b8; border-radius: 14px; padding: 22px 14px;
+      text-align: center; background: #f8fafc; cursor: pointer; margin-bottom: 12px;
+      transition: border-color 0.2s, background 0.2s; display: block;
+    }
+    .dropzone:hover { border-color: var(--teal); background: #edf7f5; }
+    .dropzone input { display: none; }
+
+    .alert {
+      padding: 11px 13px; border-radius: 12px; font-size: 0.83rem; font-weight: 600;
+      margin-bottom: 12px; line-height: 1.55;
+    }
+    .alert-err { background: var(--err-bg); color: var(--err); border: 1px solid #fecaca; }
+    .alert-ok { background: var(--ok-bg); color: var(--ok); border: 1px solid #bbf7d0; }
+    .alert-info { background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
+
+    .hidden { display: none !important; }
+    .user-pill {
+      background: rgba(255,255,255,0.16); padding: 6px 12px; border-radius: 999px;
+      font-size: 0.8rem; display: flex; align-items: center; gap: 8px;
+    }
+    .logout-link {
+      background: rgba(255,255,255,0.22); color: #fff; border: none;
+      padding: 5px 10px; border-radius: 8px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 0.82rem; font-weight: 700; z-index: 2000; box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      display: none;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+
+  <!-- TOP HEADER -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">🧬</div>
+        <div>
+          <h1 id="deptTitle">بەشی بایۆتەکنەلۆجی — کۆلێژی زانست</h1>
+          <p id="deptSub">زانکۆی ڕاپەڕین • سیستەمی ناردن و ئەرشیفکردنی نمرەکان</p>
+        </div>
+      </div>
+      <div id="userBar" class="user-pill hidden">
+        <span id="userLabel"></span>
+        <button class="logout-link" onclick="logout()">دەرچوون</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ==================== 1. STAFF-ONLY LOGIN (Head of Dept + Registration + Coordinator) ==================== -->
+    <section id="staffAuthSection" class="card auth-card hidden">
+      <div class="auth-badge">🏛️ تەنها بۆ ستافی کارگێڕی بەش</div>
+      <h2 class="auth-title">چوونەژوورەوەی پەنێڵی بەش</h2>
+      <p class="auth-sub">ئەم پەنێڵە تەنها بۆ <strong>سەرۆکی بەش</strong>، <strong>تۆمارگا</strong>، و <strong>بڕیاردەری بەش / لیژنەی تاقیکردنەوە</strong>یە. مامۆستایان لە ڕێگەی لینکە تایبەتەکەی ناو ئێکسڵەوە نمرە دەنێرن.</p>
+
+      <div id="authAlert" class="alert alert-err hidden"></div>
+
+      <form onsubmit="loginStaff(event)">
+        <div class="field">
+          <label>ناوی بەکارهێنەر (Username)</label>
+          <input type="text" id="staffUser" class="input input-ltr" placeholder="head / registration / committee" required />
+        </div>
+        <div class="field">
+          <label>کۆدی نهێنی (Access Code)</label>
+          <input type="password" id="staffPass" class="input input-ltr" placeholder="••••••••" required />
+        </div>
+        <button type="submit" id="btnStaffLogin" class="btn btn-primary btn-full">چوونەژوورەوە بۆ پەنێڵ</button>
+      </form>
+    </section>
+
+    <!-- ==================== 2. STAFF DASHBOARD (Head of Dept / Registration / Committee) ==================== -->
+    <section id="staffDashboard" class="hidden">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-label">کۆی وانەکان</div><div class="kpi-val" id="kpiTotal">0</div></div>
+        <div class="kpi"><div class="kpi-label">نێردراو (چالاک)</div><div class="kpi-val" style="color:var(--ok);" id="kpiSub">0</div></div>
+        <div class="kpi"><div class="kpi-label">چاوەڕوانی ناردن</div><div class="kpi-val" style="color:var(--warn);" id="kpiPend">0</div></div>
+        <div class="kpi"><div class="kpi-label">وەشانی ئەرشیفکراو</div><div class="kpi-val" style="color:var(--teal);" id="kpiArch">0</div></div>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <input type="text" id="adminSearch" class="input" placeholder="گەڕان بەدوای مامۆستا، وانە، یان کۆد..." oninput="renderAdminClasses()" />
+          <button class="btn btn-outline btn-sm" onclick="fetchStaffDashboard(state.staffUser, state.staffPass)">🔄 نوێکردنەوە</button>
+        </div>
+        <div class="chips" id="filterChips">
+          <button class="chip active" onclick="setAdminFilter('ALL', this)">هەموو</button>
+          <button class="chip" onclick="setAdminFilter('SUBMITTED', this)">نێردراوە ✓</button>
+          <button class="chip" onclick="setAdminFilter('PENDING', this)">نەنێردراوە</button>
+          <button class="chip" onclick="setAdminFilter('قۆناغی یەکەم', this)">قۆناغی ١</button>
+          <button class="chip" onclick="setAdminFilter('قۆناغی دووەم', this)">قۆناغی ٢</button>
+          <button class="chip" onclick="setAdminFilter('قۆناغی سێیەم', this)">قۆناغی ٣</button>
+          <button class="chip" onclick="setAdminFilter('قۆناغی چوارەم', this)">قۆناغی ٤</button>
+        </div>
+      </div>
+
+      <div id="adminClassList"></div>
+    </section>
+
+    <!-- ==================== 3. ONE-LINK DIRECT TEACHER SUBMISSION (No Account / No Login!) ==================== -->
+    <section id="directSubmitSection" class="hidden">
+      <div id="directLoading" class="card" style="text-align:center; padding:32px;">
+        <div style="font-size:28px; margin-bottom:8px;">⏳</div>
+        <div style="font-weight:700; color:var(--teal-dark);">خەریکە زانیارییەکانی وانەکەت دەهێنرێت...</div>
+      </div>
+
+      <div id="directError" class="card hidden">
+        <div class="alert alert-err" id="directErrorText" style="margin-bottom:0;"></div>
+      </div>
+
+      <div id="directContent" class="hidden">
+        <!-- Class Summary & Active File Card -->
+        <div id="directClassSummary"></div>
+
+        <!-- Direct Upload Box -->
+        <div id="directUploadCard" class="card">
+          <h3 style="color:var(--teal-dark); font-size:1.05rem; margin-bottom:6px;" id="uploadCardTitle">📤 ناردنی فایلی ئێکسڵی نمرەکان</h3>
+          <p style="font-size:0.8rem; color:var(--muted); margin-bottom:14px;" id="uploadCardSub">
+            تکایە فایلی ئێکسڵی تەواوکراوی ئەم وانەیە هەڵبژێرە. پشکنینی خۆکار بۆ هەڵە و نمرەی ناتەواو دەکرێت.
+          </p>
+
+          <div id="directNotice" class="alert alert-info hidden"></div>
+          <div id="directValidationBox" class="alert hidden"></div>
+
+          <label class="dropzone" for="excelFileInput">
+            <div style="font-size:30px; margin-bottom:6px;">📑</div>
+            <div id="fileLabel" style="font-weight:700; color:var(--teal-dark); font-size:0.92rem;">کلیک بکە بۆ هەڵبژاردنی فایلی ئێکسڵ (.xlsx یان .xlsm)</div>
+            <div style="font-size:0.75rem; color:var(--muted); margin-top:4px;">پشکنینی خۆکار بۆ (دابەشکردنی نمرە) و (ڕاپۆرتی کۆتایی)</div>
+            <input type="file" id="excelFileInput" accept=".xlsx,.xlsm" onchange="handleFilePicked(this)" />
+          </label>
+
+          <div class="field">
+            <label>تێبینی وەشان (ئارەزوومەندانە)</label>
+            <input type="text" id="uploadNotes" class="input" placeholder="نموونە: ناردنی یەکەم / چاککردنی نمرەی خوێندکارێک" />
+          </div>
+
+          <button id="btnConfirmUpload" class="btn btn-primary btn-full" disabled onclick="submitExcelDirect()">
+            ✅ پشتڕاستکردنەوە و ناردن بۆ بەشی بایۆتەکنەلۆجی
+          </button>
+        </div>
+
+        <!-- Locked Notice -->
+        <div id="directLockedCard" class="card hidden">
+          <div class="alert alert-err" style="margin-bottom:0;">
+            🔒 ئەم وانەیە لەلایەن سەرۆکایەتی بەشەوە قفڵکراوە و دووبارە ناردن ڕێگەپێنەدراوە. تەنها دەتوانیت فایلە نێردراوەکەت بکەیتەوە یان دایبگریت.
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // PASTE YOUR DEPLOYED GOOGLE APPS SCRIPT WEB APP URL BELOW:
+  // =========================================================================
+  const GAS_API_URL = "PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE";
+
+  let state = {
+    mode: "staff", // "staff" or "direct"
+    staffUser: "",
+    staffPass: "",
+    staffRole: "VIEW", // "FULL" (Head of Dept) or "VIEW" (Registration / Committee)
+    staffDisplayName: "",
+    classes: [],
+    adminFilter: "ALL",
+    // Direct link state
+    directClass: null,
+    selectedFile: null,
+    validatedStudentsCount: 0,
+    fileValid: false
+  };
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const params = new URLSearchParams(window.location.search);
+    const code = (params.get("code") || "").trim();
+    const course = (params.get("course") || "").trim();
+    const email = (params.get("email") || "").trim();
+
+    if (params.get("submit") === "1" || (code && course && email)) {
+      // ONE-LINK DIRECT TEACHER MODE (No login, no staff access)
+      state.mode = "direct";
+      document.getElementById("deptSub").textContent = "دەروازەی ناردنی ڕاستەوخۆی مامۆستا (بەبێ ئەکاونت)";
+      document.getElementById("directSubmitSection").classList.remove("hidden");
+      loadDirectTeacherClass(code, course, email);
+    } else {
+      // STAFF-ONLY MODE (Head of Dept + Registration + Coordinator)
+      state.mode = "staff";
+      const saved = localStorage.getItem("biotech_staff_session");
+      if (saved) {
+        try {
+          const s = JSON.parse(saved);
+          if (s.user && s.pass) {
+            document.getElementById("staffUser").value = s.user;
+            document.getElementById("staffPass").value = s.pass;
+            fetchStaffDashboard(s.user, s.pass);
+            return;
+          }
+        } catch (e) {}
+      }
+      document.getElementById("staffAuthSection").classList.remove("hidden");
+    }
+  });
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  async function apiCall(payload) {
+    if (!GAS_API_URL || !GAS_API_URL.includes("script.google.com")) {
+      throw new Error("تکایە سەرەتا لینکی Google Apps Script لە ناو کۆدی index.html دابنێ.");
+    }
+    const res = await fetch(GAS_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    return await res.json();
+  }
+
+  // ==================== STAFF LOGIN & DASHBOARD ====================
+  async function loginStaff(e) {
+    e.preventDefault();
+    await fetchStaffDashboard(
+      document.getElementById("staffUser").value.trim(),
+      document.getElementById("staffPass").value.trim()
+    );
+  }
+
+  async function fetchStaffDashboard(username, pass) {
+    const btn = document.getElementById("btnStaffLogin");
+    const errBox = document.getElementById("authAlert");
+    if (btn) { btn.disabled = true; btn.textContent = "چاوەڕوان بە..."; }
+    errBox.classList.add("hidden");
+
+    try {
+      const data = await apiCall({ action: "staff_dashboard", username: username, accessCode: pass });
+      if (!data.ok) {
+        document.getElementById("staffAuthSection").classList.remove("hidden");
+        errBox.textContent = data.error || "ناوی بەکارهێنەر یان کۆدی نهێنی هەڵەیە.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      state.staffUser = username;
+      state.staffPass = pass;
+      state.staffRole = data.staff.role || "VIEW";
+      state.staffDisplayName = data.staff.displayName || username;
+      state.classes = data.classes || [];
+      localStorage.setItem("biotech_staff_session", JSON.stringify({ user: username, pass: pass }));
+
+      if (data.department) document.getElementById("deptTitle").textContent = data.department;
+      const roleTag = state.staffRole === "FULL" ? "دەسەڵاتی تەواو" : "بەشی کارگێڕی";
+      document.getElementById("userLabel").textContent = `${state.staffDisplayName} (${roleTag})`;
+      document.getElementById("userBar").classList.remove("hidden");
+      document.getElementById("staffAuthSection").classList.add("hidden");
+      document.getElementById("staffDashboard").classList.remove("hidden");
+
+      document.getElementById("kpiTotal").textContent = data.stats.totalClasses;
+      document.getElementById("kpiSub").textContent   = data.stats.submitted;
+      document.getElementById("kpiPend").textContent  = data.stats.pending;
+      document.getElementById("kpiArch").textContent  = data.stats.archivedVersions;
+
+      renderAdminClasses();
+    } catch (err) {
+      document.getElementById("staffAuthSection").classList.remove("hidden");
+      errBox.textContent = err.message;
+      errBox.classList.remove("hidden");
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "چوونەژوورەوە بۆ پەنێڵ"; }
+    }
+  }
+
+  function logout() {
+    localStorage.removeItem("biotech_staff_session");
+    document.getElementById("userBar").classList.add("hidden");
+    document.getElementById("staffDashboard").classList.add("hidden");
+    document.getElementById("staffAuthSection").classList.remove("hidden");
+  }
+
+  function setAdminFilter(val, btn) {
+    state.adminFilter = val;
+    document.querySelectorAll("#filterChips .chip").forEach(el => el.classList.remove("active"));
+    btn.classList.add("active");
+    renderAdminClasses();
+  }
+
+  function renderAdminClasses() {
+    const q = (document.getElementById("adminSearch").value || "").trim().toLowerCase();
+    const filtered = state.classes.filter(c => {
+      const matchText = !q ||
+        c.teacherName.toLowerCase().includes(q) ||
+        c.courseName.toLowerCase().includes(q) ||
+        c.courseCode.toLowerCase().includes(q) ||
+        c.teacherCode.toLowerCase().includes(q);
+      if (!matchText) return false;
+      if (state.adminFilter === "ALL") return true;
+      if (state.adminFilter === "SUBMITTED") return !!c.activeSubmission;
+      if (state.adminFilter === "PENDING") return !c.activeSubmission;
+      return c.stage.includes(state.adminFilter);
+    });
+
+    const wrap = document.getElementById("adminClassList");
+    if (!filtered.length) {
+      wrap.innerHTML = `<div class="card" style="text-align:center; color:var(--muted);">هیچ ئەنجامێک نەدۆزرایەوە.</div>`;
+      return;
+    }
+    wrap.innerHTML = filtered.map((c, idx) => buildClassCardHTML(c, idx, true)).join("");
+  }
+
+  function buildTeacherDirectLink(c) {
+    const base = window.location.origin + window.location.pathname;
+    return `${base}?submit=1&code=${encodeURIComponent(c.teacherCode)}&course=${encodeURIComponent(c.courseCode)}&email=${encodeURIComponent(c.email)}`;
+  }
+
+  function copyTeacherLink(teacherCode, courseCode, email) {
+    const url = buildTeacherDirectLink({ teacherCode, courseCode, email });
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(() => showToast("🔗 لینکی ناردنی مامۆستا کۆپی کرا!"));
+    } else {
+      prompt("لینکی ناردنی مامۆستا کۆپی بکە:", url);
+    }
+  }
+
+  async function toggleResubmit(teacherCode, courseCode, newAllow) {
+    try {
+      const res = await apiCall({
+        action: "toggle_resubmit",
+        username: state.staffUser,
+        accessCode: state.staffPass,
+        teacherCode: teacherCode,
+        courseCode: courseCode,
+        allow: newAllow
+      });
+      if (res.ok) {
+        showToast(newAllow ? "🔓 دووبارە ناردن کرایەوە" : "🔒 وانەکە قفڵکرا");
+        fetchStaffDashboard(state.staffUser, state.staffPass);
+      } else {
+        alert(res.error || "هەڵە ڕوویدا");
+      }
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+  // ==================== ONE-LINK DIRECT TEACHER VIEW ====================
+  async function loadDirectTeacherClass(code, course, email) {
+    document.getElementById("directLoading").classList.remove("hidden");
+    document.getElementById("directError").classList.add("hidden");
+    document.getElementById("directContent").classList.add("hidden");
+
+    if (!code || !course || !email) {
+      document.getElementById("directLoading").classList.add("hidden");
+      document.getElementById("directError").classList.remove("hidden");
+      document.getElementById("directErrorText").textContent = "⛔ لینکەکە ناتەواوە! تکایە لە ڕێگەی لینکە فەرمییەکەی ناو فایلی ئێکسڵەکەتەوە بیکەرەوە.";
+      return;
+    }
+
+    try {
+      const data = await apiCall({
+        action: "direct_class_info",
+        teacherCode: code,
+        courseCode: course,
+        email: email
+      });
+      document.getElementById("directLoading").classList.add("hidden");
+
+      if (!data.ok) {
+        document.getElementById("directError").classList.remove("hidden");
+        document.getElementById("directErrorText").textContent = "⛔ " + (data.error || "ئەم لینکە ڕێگەپێدراو نییە.");
+        return;
+      }
+
+      if (data.department) document.getElementById("deptTitle").textContent = data.department;
+      state.directClass = data.classInfo;
+      renderDirectTeacherView();
+    } catch (err) {
+      document.getElementById("directLoading").classList.add("hidden");
+      document.getElementById("directError").classList.remove("hidden");
+      document.getElementById("directErrorText").textContent = "⛔ هەڵە لە پەیوەندی: " + err.message;
+    }
+  }
+
+  function renderDirectTeacherView() {
+    const c = state.directClass;
+    document.getElementById("directContent").classList.remove("hidden");
+    document.getElementById("directClassSummary").innerHTML = buildClassCardHTML(c, 0, false);
+
+    // Reset upload widget
+    state.selectedFile = null;
+    state.fileValid = false;
+    state.validatedStudentsCount = 0;
+    document.getElementById("excelFileInput").value = "";
+    document.getElementById("fileLabel").textContent = "کلیک بکە بۆ هەڵبژاردنی فایلی ئێکسڵ (.xlsx یان .xlsm)";
+    document.getElementById("uploadNotes").value = "";
+    document.getElementById("btnConfirmUpload").disabled = true;
+    document.getElementById("directValidationBox").classList.add("hidden");
+
+    if (!c.allowResubmit && c.activeSubmission) {
+      document.getElementById("directUploadCard").classList.add("hidden");
+      document.getElementById("directLockedCard").classList.remove("hidden");
+    } else {
+      document.getElementById("directUploadCard").classList.remove("hidden");
+      document.getElementById("directLockedCard").classList.add("hidden");
+      const notice = document.getElementById("directNotice");
+      if (c.activeSubmission) {
+        document.getElementById("uploadCardTitle").textContent = `📤 ناردنی وەشانی نوێ (v${c.activeSubmission.version + 1})`;
+        notice.textContent = `ℹ️ ئاگاداری: ناردنی وەشانی نوێ خۆکارانە وەشانی ئێستا (v${c.activeSubmission.version}) دەگوازێتەوە بۆ ئەرشیفی ئەم وانەیە.`;
+        notice.classList.remove("hidden");
+      } else {
+        document.getElementById("uploadCardTitle").textContent = "📤 ناردنی فایلی ئێکسڵی نمرەکان (وەشانی یەکەم)";
+        notice.classList.add("hidden");
+      }
+    }
+  }
+
+  function buildClassCardHTML(c, idx, isStaff) {
+    const act = c.activeSubmission;
+    const arch = c.archiveHistory || [];
+    const uid = `arch_${idx}_${c.courseCode.replace(/[^a-zA-Z0-9]/g, "")}`;
+
+    const statusBadge = act
+      ? `<span class="badge b-ok">✓ نێردراوە (v${act.version})</span>`
+      : `<span class="badge b-warn">⏳ چاوەڕوانی ناردن</span>`;
+
+    const lockBadge = !c.allowResubmit ? `<span class="badge b-err">🔒 قفڵکراوە</span>` : "";
+
+    const canLock = isStaff && state.staffRole === "FULL";
+    const lockBtn = canLock
+      ? `<button class="btn ${c.allowResubmit ? "btn-warn-soft" : "btn-outline"} btn-sm" onclick="toggleResubmit('${escJs(c.teacherCode)}','${escJs(c.courseCode)}',${!c.allowResubmit})">${c.allowResubmit ? "🔒 قفڵکردن" : "🔓 کردنەوەی ناردن"}</button>`
+      : "";
+    const copyLinkBtn = isStaff
+      ? `<button class="btn btn-outline btn-sm" onclick="copyTeacherLink('${escJs(c.teacherCode)}','${escJs(c.courseCode)}','${escJs(c.email)}')">🔗 لینکی مامۆستا</button>`
+      : "";
+
+    let activeBlock = "";
+    if (act) {
+      activeBlock = `
+        <div class="active-box">
+          <div class="meta-row">
+            <span>کۆدی ناردن: <strong style="direction:ltr; display:inline-block;">${esc(act.submissionId)}</strong></span>
+            <span>کات: <strong style="direction:ltr; display:inline-block;">${esc(act.timestamp)}</strong></span>
+            <span>خوێندکار: <strong>${act.studentsCount}</strong></span>
+          </div>
+          ${act.notes ? `<div style="font-size:0.78rem; color:var(--muted); margin-bottom:8px;">تێبینی: ${esc(act.notes)}</div>` : ""}
+          <div class="actions">
+            <a class="btn btn-dark btn-sm" href="${esc(act.openUrl)}" target="_blank" rel="noopener">👁️ کردنەوەی ئێکسڵ</a>
+            <a class="btn btn-soft btn-sm" href="${esc(act.downloadUrl)}" target="_blank" rel="noopener">⬇️ داگرتن</a>
+            ${arch.length > 0 ? `<button class="btn btn-outline btn-sm" onclick="toggleArchive('${uid}')">🗂️ ئەرشیف (${arch.length})</button>` : ""}
+            ${copyLinkBtn}
+            ${lockBtn}
+          </div>
+        </div>`;
+    } else {
+      activeBlock = `
+        <div class="active-box">
+          <div style="font-size:0.82rem; color:var(--muted);">هێشتا هیچ فایلێکی ئێکسڵ بۆ ئەم وانەیە نەنێردراوە.</div>
+          ${isStaff ? `<div class="actions">${copyLinkBtn}${lockBtn}</div>` : ""}
+        </div>`;
+    }
+
+    const archiveBlock = arch.length > 0 ? `
+      <div class="archive-list ${!isStaff ? "open" : ""}" id="${uid}">
+        <div style="font-size:0.8rem; font-weight:800; color:var(--teal-dark); margin-bottom:8px;">
+          🗂️ مێژووی وەشانە ئەرشیفکراوەکانی ئەم وانەیە (${arch.length})
+        </div>
+        ${arch.map(h => `
+          <div class="arch-item">
+            <div class="arch-info">
+              <div><span class="badge b-gray">وەشانی v${h.version} (ئەرشیف)</span> <strong style="direction:ltr; display:inline-block;">${esc(h.submissionId)}</strong></div>
+              <div>کات: <span style="direction:ltr; display:inline-block;">${esc(h.timestamp)}</span> • خوێندکار: ${h.studentsCount} ${h.notes ? "• " + esc(h.notes) : ""}</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <a class="btn btn-outline btn-sm" href="${esc(h.openUrl)}" target="_blank" rel="noopener">👁️ کردنەوە</a>
+              <a class="btn btn-soft btn-sm" href="${esc(h.downloadUrl)}" target="_blank" rel="noopener">⬇️ داگرتن</a>
+            </div>
+          </div>
+        `).join("")}
+      </div>` : "";
+
+    return `
+      <article class="class-card ${act ? "" : "pending"}">
+        <div class="class-head">
+          <div>
+            <div class="class-title">${esc(c.courseName)} <span class="badge b-teal" style="margin-right:4px;">${esc(c.courseCode)}</span></div>
+            <div class="class-sub">
+              👤 ${esc(c.teacherName)} (${esc(c.teacherCode)}) • ${esc(c.stage)} • <span style="direction:ltr; display:inline-block;">${esc(c.email)}</span>
+            </div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">${statusBadge}${lockBadge}</div>
+        </div>
+        ${activeBlock}
+        ${archiveBlock}
+      </article>`;
+  }
+
+  function toggleArchive(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle("open");
+  }
+
+  // ==================== CLIENT-SIDE BIOTECH EXCEL VALIDATION ====================
+  function handleFilePicked(input) {
+    const file = input.files && input.files[0];
+    const vbox = document.getElementById("directValidationBox");
+    const btn = document.getElementById("btnConfirmUpload");
+    btn.disabled = true;
+    state.fileValid = false;
+
+    if (!file) return;
+    state.selectedFile = file;
+    document.getElementById("fileLabel").textContent = "📄 " + file.name;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+        const wsScores = wb.Sheets["دابەشکردنی نمرە"];
+        const wsReport = wb.Sheets["ڕاپۆرتی کۆتایی"];
+        let errors = [];
+
+        if (!wsScores || !wsReport) {
+          vbox.classList.remove("hidden", "alert-ok");
+          vbox.classList.add("alert-err");
+          vbox.textContent = "⛔ فۆرمەکە فەرمی نییە! دەبێت شیتەکانی (دابەشکردنی نمرە) و (ڕاپۆرتی کۆتایی) تێدا بێت.";
+          return;
+        }
+
+        const cName = wsReport["F3"] ? String(wsReport["F3"].v || "").trim() : "";
+        const tName = wsReport["F4"] ? String(wsReport["F4"].v || "").trim() : "";
+        if (!cName || cName === "ناوی وانە لێرە بنووسە") {
+          errors.push("ناوی وانە لە شیتی (ڕاپۆرتی کۆتایی — خانەی F3) نەنووسراوە.");
+        }
+        if (!tName || tName === "ناوی مامۆستا لێرە بنووسە") {
+          errors.push("ناوی مامۆستا لە شیتی (ڕاپۆرتی کۆتایی — خانەی F4) نەنووسراوە.");
+        }
+
+        const actCols = ["D","E","F","G","H","I","J","K","L","M"];
+        let weightSum = 0;
+        const activeColMax = {};
+        actCols.forEach(col => {
+          const title = wsScores[col + "3"] ? String(wsScores[col + "3"].v || "").trim() : "";
+          const maxV  = wsScores[col + "4"] ? Number(wsScores[col + "4"].v) : 0;
+          if (title && !isNaN(maxV) && maxV > 0) {
+            weightSum += maxV;
+            activeColMax[col] = maxV;
+          }
+        });
+        if (Math.round(weightSum * 100) / 100 !== 30) {
+          errors.push(`کۆی نمرەی چالاکییەکان لە ڕیزی ٤ دەبێت 30 بێت (ئێستا ${weightSum} ـە).`);
+        }
+
+        let students = 0;
+        for (let r = 5; r <= 34; r++) {
+          const nameCell = wsScores["B" + r];
+          const midCell  = wsScores["C" + r];
+          const name = nameCell ? String(nameCell.v || "").trim() : "";
+          const hasMid = midCell !== undefined && midCell.v !== "" && midCell.v !== null;
+
+          let actCount = 0, actSum = 0, actInvalid = false;
+          actCols.forEach(col => {
+            const c = wsScores[col + r];
+            if (c !== undefined && c.v !== "" && c.v !== null) {
+              actCount++;
+              const v = Number(c.v);
+              const maxAllowed = activeColMax[col];
+              if (isNaN(v) || v < 0 || (maxAllowed !== undefined && v > maxAllowed)) actInvalid = true;
+              else actSum += v;
+            }
+          });
+
+          if (name) {
+            students++;
+            const m = hasMid ? Number(midCell.v) : NaN;
+            if (!hasMid || isNaN(m) || m < 0 || m > 20) {
+              errors.push(`ڕیزی ${r} (${name}): نمرەی نیوەی وەرز (0-20) ناتەواو یان هەڵەیە.`);
+            }
+            if (actCount === 0 || actInvalid || actSum < 0 || actSum > 30) {
+              errors.push(`ڕیزی ${r} (${name}): نمرەی چالاکییەکان (0-30) ناتەواو یان لە سنوور بەدەرە.`);
+            }
+          } else if (hasMid || actCount > 0) {
+            errors.push(`ڕیزی ${r}: نمرە تۆمارکراوە بەبێ ناوی خوێندکار.`);
+          }
+        }
+
+        vbox.classList.remove("hidden", "alert-ok", "alert-err");
+        if (students === 0) {
+          vbox.classList.add("alert-err");
+          vbox.innerHTML = "⛔ هیچ خوێندکارێک لە ڕیزەکانی ٥ تا ٣٤ لە شیتی (دابەشکردنی نمرە) نەدۆزرایەوە.";
+          return;
+        }
+        if (errors.length > 0) {
+          vbox.classList.add("alert-err");
+          vbox.innerHTML = `⛔ ناردن ڕاگیرا! (${errors.length}) هەڵە یان نمرەی ناتەواو هەیە:<br>• ` + errors.slice(0, 6).join("<br>• ") + (errors.length > 6 ? "<br>• ..." : "");
+          return;
+        }
+
+        state.validatedStudentsCount = students;
+        state.fileValid = true;
+        vbox.classList.add("alert-ok");
+        vbox.textContent = `✅ پشکنین سەرکەوتوو بوو! (${students}) خوێندکار بە نمرەی تەواو ئامادەن بۆ ناردن.`;
+        btn.disabled = false;
+      } catch (err) {
+        vbox.classList.remove("hidden", "alert-ok");
+        vbox.classList.add("alert-err");
+        vbox.textContent = "⛔ نەتوانرا فایلی ئێکسڵ بخوێندرێتەوە: " + err.message;
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function submitExcelDirect() {
+    if (!state.fileValid || !state.selectedFile || !state.directClass) return;
+    const btn = document.getElementById("btnConfirmUpload");
+    btn.disabled = true;
+    btn.textContent = "⏳ خەریکە دەنێردرێت...";
+
+    const reader = new FileReader();
+    reader.onload = async function() {
+      try {
+        const b64 = reader.result.split(",")[1];
+        const c = state.directClass;
+        const res = await apiCall({
+          action: "submit_scores",
+          teacherCode: c.teacherCode,
+          email: c.email,
+          courseCode: c.courseCode,
+          studentsCount: state.validatedStudentsCount,
+          fileName: state.selectedFile.name,
+          notes: document.getElementById("uploadNotes").value.trim(),
+          fileBase64: b64
+        });
+
+        if (!res.ok) {
+          alert("⛔ ناردن سەرکەوتوو نەبوو: " + (res.error || ""));
+          btn.disabled = false;
+          btn.textContent = "✅ پشتڕاستکردنەوە و ناردن بۆ بەشی بایۆتەکنەلۆجی";
+          return;
+        }
+
+        alert(`✅ سەرکەوتوو بوو!\nوەشان: v${res.version}\nکۆدی ناردن: ${res.submissionId}\nکات: ${res.timestamp}`);
+        btn.textContent = "✅ پشتڕاستکردنەوە و ناردن بۆ بەشی بایۆتەکنەلۆجی";
+        loadDirectTeacherClass(c.teacherCode, c.courseCode, c.email);
+      } catch (err) {
+        alert("هەڵە: " + err.message);
+        btn.disabled = false;
+        btn.textContent = "✅ پشتڕاستکردنەوە و ناردن بۆ بەشی بایۆتەکنەلۆجی";
+      }
+    };
+    reader.readAsDataURL(state.selectedFile);
+  }
+
+  function esc(str) {
+    return String(str || "").replace(/[&<>"']/g, m => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[m]));
+  }
+  function escJs(str) {
+    return String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+  }
+</script>
+</body>
+</html>
