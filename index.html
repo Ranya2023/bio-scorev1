@@ -699,27 +699,39 @@
           errors.push("ناوی مامۆستا لە شیتی (ڕاپۆرتی کۆتایی — خانەی F4) نەنووسراوە.");
         }
 
+        const numOf = (ws, addr) => {
+          const c = ws[addr];
+          return (c && c.v !== "" && c.v !== null && c.v !== undefined) ? Number(c.v) : NaN;
+        };
+        // v3 layout: C3 = midterm max, F3 = activities total, row 4 = activity names, row 5 = activity max, students from row 6
+        const midMax   = numOf(wsScores, "C3");
+        const actTotal = numOf(wsScores, "F3");
+        if (isNaN(midMax) || midMax <= 0)   errors.push("نمرەی تەواوی تاقیکردنەوەی نیوەی وەرز (خانەی C3) دیار نییە.");
+        if (isNaN(actTotal) || actTotal <= 0) errors.push("کۆی نمرەی چالاکییەکان (خانەی F3) دیار نییە.");
+
         const actCols = ["D","E","F","G","H","I","J","K","L","M"];
         let weightSum = 0;
         const activeColMax = {};
         actCols.forEach(col => {
-          const title = wsScores[col + "3"] ? String(wsScores[col + "3"].v || "").trim() : "";
-          const maxV  = wsScores[col + "4"] ? Number(wsScores[col + "4"].v) : 0;
+          const title = wsScores[col + "4"] ? String(wsScores[col + "4"].v || "").trim() : "";
+          const maxV  = numOf(wsScores, col + "5");
           if (title && !isNaN(maxV) && maxV > 0) {
             weightSum += maxV;
             activeColMax[col] = maxV;
           }
         });
-        if (Math.round(weightSum * 100) / 100 !== 30) {
-          errors.push(`کۆی نمرەی چالاکییەکان لە ڕیزی ٤ دەبێت 30 بێت (ئێستا ${weightSum} ـە).`);
+        if (!isNaN(actTotal) && Math.round(weightSum * 100) / 100 !== actTotal) {
+          errors.push(`کۆی نمرەی چالاکییەکان لە ڕیزی ٥ دەبێت ${actTotal} بێت (ئێستا ${weightSum} ـە).`);
         }
 
         let students = 0;
-        for (let r = 5; r <= 34; r++) {
+        for (let r = 6; r <= 55; r++) {
+          const aCell = wsScores["A" + r];
+          if (aCell && String(aCell.v || "").trim().indexOf("تێکڕا") === 0) break; // average row = end of students
           const nameCell = wsScores["B" + r];
-          const midCell  = wsScores["C" + r];
           const name = nameCell ? String(nameCell.v || "").trim() : "";
-          const hasMid = midCell !== undefined && midCell.v !== "" && midCell.v !== null;
+          const mid = numOf(wsScores, "C" + r);
+          const hasMid = !isNaN(mid);
 
           let actCount = 0, actSum = 0, actInvalid = false;
           actCols.forEach(col => {
@@ -728,19 +740,18 @@
               actCount++;
               const v = Number(c.v);
               const maxAllowed = activeColMax[col];
-              if (isNaN(v) || v < 0 || (maxAllowed !== undefined && v > maxAllowed)) actInvalid = true;
+              if (isNaN(v) || v < 0 || maxAllowed === undefined || v > maxAllowed) actInvalid = true;
               else actSum += v;
             }
           });
 
           if (name) {
             students++;
-            const m = hasMid ? Number(midCell.v) : NaN;
-            if (!hasMid || isNaN(m) || m < 0 || m > 20) {
-              errors.push(`ڕیزی ${r} (${name}): نمرەی نیوەی وەرز (0-20) ناتەواو یان هەڵەیە.`);
+            if (!hasMid || mid < 0 || (!isNaN(midMax) && mid > midMax)) {
+              errors.push(`ڕیزی ${r} (${name}): نمرەی نیوەی وەرز (0-${isNaN(midMax) ? "؟" : midMax}) ناتەواو یان هەڵەیە.`);
             }
-            if (actCount === 0 || actInvalid || actSum < 0 || actSum > 30) {
-              errors.push(`ڕیزی ${r} (${name}): نمرەی چالاکییەکان (0-30) ناتەواو یان لە سنوور بەدەرە.`);
+            if (actCount === 0 || actInvalid || (!isNaN(actTotal) && actSum > actTotal)) {
+              errors.push(`ڕیزی ${r} (${name}): نمرەی چالاکییەکان (0-${isNaN(actTotal) ? "؟" : actTotal}) ناتەواو یان لە سنوور بەدەرە.`);
             }
           } else if (hasMid || actCount > 0) {
             errors.push(`ڕیزی ${r}: نمرە تۆمارکراوە بەبێ ناوی خوێندکار.`);
@@ -750,7 +761,7 @@
         vbox.classList.remove("hidden", "alert-ok", "alert-err");
         if (students === 0) {
           vbox.classList.add("alert-err");
-          vbox.innerHTML = "⛔ هیچ خوێندکارێک لە ڕیزەکانی ٥ تا ٣٤ لە شیتی (دابەشکردنی نمرە) نەدۆزرایەوە.";
+          vbox.innerHTML = "⛔ هیچ خوێندکارێک لە ڕیزەکانی ٦ تا ٥٥ لە شیتی (دابەشکردنی نمرە) نەدۆزرایەوە.";
           return;
         }
         if (errors.length > 0) {
